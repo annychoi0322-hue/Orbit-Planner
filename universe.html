@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbit Planner — Universe</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌌</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="space-body">
+  <header class="topbar dark">
+    <a class="brand" href="index.html">🪐 Orbit Planner</a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Calendar</a>
+      <a href="universe.html" class="active" aria-current="page">Universe</a>
+      <a href="about.html">About</a>
+    </nav>
+    <button id="diaryBtn" class="diary-btn" type="button">🌙 Diary</button>
+  </header>
+
+  <main class="space">
+    <canvas id="space" aria-label="3D universe of diary planets. Drag to rotate, right-drag or shift-drag to move, scroll to zoom."></canvas>
+
+    <div class="space-hud top-left">
+      <h1 id="yearTitle">2026 Universe</h1>
+      <p id="planetCount" class="muted">0 planets</p>
+      <div class="year-tabs" id="yearTabs" role="tablist" aria-label="Year"></div>
+    </div>
+
+    <div class="space-hud bottom-left controls-help">
+      <span><b>Drag</b> rotate</span>
+      <span><b>Right-drag / Shift-drag</b> move</span>
+      <span><b>Scroll</b> zoom</span>
+      <span><b>WASD / arrows</b> fly</span>
+      <span><b>Click</b> a planet to read</span>
+    </div>
+
+    <div class="space-hud bottom-right">
+      <button class="btn glass" id="resetView">Reset view</button>
+      <button class="btn glass" id="toggleSpin" aria-pressed="true">Auto-rotate: on</button>
+    </div>
+
+    <div class="tooltip" id="tooltip" hidden></div>
+
+    <aside class="diary-panel" id="diaryPanel" hidden aria-live="polite">
+      <button class="icon-btn light" id="closePanel" aria-label="Close">✕</button>
+      <div class="panel-planet" id="panelPlanet"></div>
+      <h2 id="panelDate"></h2>
+      <p class="muted" id="panelMood"></p>
+      <p class="panel-text" id="panelText"></p>
+      <a class="btn glass" id="panelOpenDay" href="#">Open that day's planner →</a>
+    </aside>
+
+    <div class="empty-space" id="emptySpace" hidden>
+      <p>This universe is still empty.</p>
+      <p class="muted">Write a diary between <b>22:00</b> and <b>05:00</b> and your first planet will appear here.</p>
+    </div>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script src="js/diary.js"></script>
+  <script src="js/universe.js"></script>
+</body>
+</html>

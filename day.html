@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbit Planner — Day</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="day-body">
+  <header class="day-bar">
+    <a href="index.html" class="crumb">🪐 Orbit Planner</a>
+    <span class="crumb-sep">/</span>
+    <span class="crumb" id="crumbDate">Day</span>
+    <div class="day-nav">
+      <button class="btn ghost" id="prevDay" aria-label="Previous day">‹</button>
+      <button class="btn ghost" id="nextDay" aria-label="Next day">›</button>
+    </div>
+    <span class="saved muted small" id="savedState">Saved</span>
+  </header>
+
+  <main class="page">
+    <button class="page-icon" id="pageIcon" title="Change icon" aria-label="Change page icon">📝</button>
+    <h1 class="page-title" id="pageTitle">Day</h1>
+    <p class="muted page-sub" id="pageSub"></p>
+
+    <!-- assignments due this day -->
+    <section class="callout" aria-labelledby="dueTitle">
+      <div class="callout-head">
+        <h2 id="dueTitle">📌 Due this day</h2>
+      </div>
+      <ul class="due-list" id="dueList"></ul>
+      <form class="inline-add" id="dueAdd" autocomplete="off">
+        <input id="daTitle" placeholder="+ Add an assignment due this day" required aria-label="Assignment title">
+        <input id="daCourse" placeholder="Course" aria-label="Course">
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </section>
+
+    <!-- planet link if a diary exists -->
+    <a class="planet-link" id="planetLink" hidden href="universe.html">🪐 This day has a diary planet — visit it in the universe</a>
+
+    <!-- Notion-like block editor -->
+    <section aria-label="Notes">
+      <div class="editor" id="editor"></div>
+      <p class="muted small tips">
+        Tips: type <kbd>/</kbd> for blocks · <kbd>[]</kbd> + space = to-do · <kbd>-</kbd> + space = bullet ·
+        <kbd>#</kbd> + space = heading · <kbd>Enter</kbd> new block · <kbd>Backspace</kbd> on empty = delete
+      </p>
+    </section>
+  </main>
+
+  <div class="slash-menu" id="slashMenu" hidden role="listbox" aria-label="Block types"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/diary.js"></script>
+  <script src="js/day.js"></script>
+</body>
+</html>

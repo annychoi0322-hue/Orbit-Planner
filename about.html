@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbit Planner — About</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🪐 Orbit Planner</a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html">Calendar</a>
+      <a href="universe.html">Universe</a>
+      <a href="about.html" class="active" aria-current="page">About</a>
+    </nav>
+    <button id="diaryBtn" class="diary-btn" type="button">🌙 Diary</button>
+  </header>
+
+  <main class="about">
+    <section class="about-hero">
+      <h1>Plan by day. Remember by night.</h1>
+      <p class="lead">Orbit Planner is a calendar-first assignment planner for university students.
+        Deadlines live on the calendar, each day has its own Notion-style page, and every night you
+        write a short diary that turns into a planet in your own universe.</p>
+    </section>
+
+    <section class="how">
+      <article class="how-card">
+        <div class="how-icon">📅</div>
+        <h2>1. See everything at once</h2>
+        <p>The calendar is the first thing you see. The <b>Urgent</b> list next to it shows what is due
+          in the next 7 days with a D-day counter, so nothing sneaks up on you.</p>
+      </article>
+      <article class="how-card">
+        <div class="how-icon">📝</div>
+        <h2>2. Double-click a day</h2>
+        <p>A planner page for that day opens in a new window. Type <kbd>/</kbd> to add to-dos, headings
+          or bullets — just like Notion. Everything saves automatically.</p>
+      </article>
+      <article class="how-card">
+        <div class="how-icon">🪐</div>
+        <h2>3. Write at night</h2>
+        <p>From <b>22:00 to 05:00</b> you can write the diary for that day. Each diary becomes a planet;
+          longer diaries become bigger planets with rings. Every year gets a new universe.</p>
+      </article>
+    </section>
+
+    <section class="settings-card" aria-labelledby="setTitle">
+      <h2 id="setTitle">Settings &amp; data</h2>
+      <p class="muted">All data stays in this browser (localStorage). Nothing is sent to a server.</p>
+
+      <label class="switch-row">
+        <input type="checkbox" id="demoToggle">
+        <span><b>Demo mode</b> — allow writing the diary at any time (for testing outside 22:00–05:00).</span>
+      </label>
+
+      <div class="btn-row">
+        <button class="btn" id="sampleBtn">Load sample data</button>
+        <button class="btn danger" id="clearBtn">Delete all data</button>
+      </div>
+    </section>
+
+    <footer class="foot muted small">Built for Introduction to AI Programming, 2026 Fall — Assignment 3.</footer>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script src="js/diary.js"></script>
+  <script>
+    const demo = document.getElementById('demoToggle');
+    demo.checked = isDemoMode();
+    demo.addEventListener('change', () => {
+      setDemoMode(demo.checked);
+      DiaryUI.refreshButton();
+      toast(demo.checked ? 'Demo mode on — the diary is always open' : 'Demo mode off');
+    });
+
+    // Sample data so the calendar, urgent list and universe can be explored immediately
+    document.getElementById('sampleBtn').addEventListener('click', () => {
+      const today = ymd(new Date());
+      const courses = ['AI Programming', 'Machine Learning', 'Fluid Mechanics', 'Math for CS'];
+      const titles = ['PRD draft', 'Problem set 5', 'Lab report', 'Quiz review', 'Final project demo', 'Reading response', 'Team meeting notes'];
+      for (let i = -1; i < 14; i += 2) {
+        Assignments.add({ title: titles[(i + 7) % titles.length], course: courses[(i + 4) % courses.length], due: addDays(today, i) });
+      }
+      const lines = [
+        'Finished the PRD outline and finally understood how localStorage works.',
+        'Long day. Debugged the calendar for two hours — the bug was a UTC date conversion. Lesson learned: always use local dates.',
+        'Studied for the machine learning quiz with friends. Felt good about gradient descent.',
+        'Too tired to do much. Watched the rain and planned tomorrow.',
+        'Presented our team project. Nervous at first but the demo worked! Went out for dinner to celebrate and talked about winter break plans for a long time.'
+      ];
+      const thisYear = new Date().getFullYear();
+      let seed = 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (const y of [thisYear - 1, thisYear]) {
+        for (let k = 0; k < 45; k++) {
+          const d = new Date(y, 0, 1 + Math.floor(rnd() * 365));
+          if (d > new Date()) continue;
+          const text = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => lines[Math.floor(rnd() * lines.length)]).join(' ');
+          Diaries.set(ymd(d), { text, mood: Math.floor(rnd() * MOODS.length) });
+        }
+      }
+      Pages.set(today, { icon: '🎯', blocks: [
+        { id: uid(), type: 'h1', text: 'Today', checked: false },
+        { id: uid(), type: 'todo', text: 'Finish PRD feature list', checked: true },
+        { id: uid(), type: 'todo', text: 'Deploy to Vercel', checked: false },
+        { id: uid(), type: 'bullet', text: 'Ask TA about README format', checked: false }
+      ]});
+      toast('Sample data loaded — check the Calendar and Universe');
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (!confirm('Delete all assignments, planner pages and diaries in this browser? This cannot be undone.')) return;
+      Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+      demo.checked = false;
+      DiaryUI.refreshButton();
+      toast('All data deleted');
+    });
+
+    DiaryUI.init();
+  </script>
+</body>
+</html>

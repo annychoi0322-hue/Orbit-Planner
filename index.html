@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbit Planner — Calendar</title>
+  <meta name="description" content="A calendar-first assignment planner for university students, with a night diary that grows into your own universe.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🪐 Orbit Planner</a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html" class="active" aria-current="page">Calendar</a>
+      <a href="universe.html">Universe</a>
+      <a href="about.html">About</a>
+    </nav>
+    <button id="diaryBtn" class="diary-btn" type="button">🌙 Diary</button>
+  </header>
+
+  <main class="home">
+    <!-- ===== Calendar ===== -->
+    <section class="calendar-card" aria-labelledby="monthLabel">
+      <div class="cal-head">
+        <h1 id="monthLabel">Month</h1>
+        <div class="cal-controls">
+          <button class="btn ghost" id="prevMonth" aria-label="Previous month">‹</button>
+          <button class="btn ghost" id="todayBtn">Today</button>
+          <button class="btn ghost" id="nextMonth" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <p class="hint">Double-click a day to open its planner in a new window.</p>
+      <div class="weekdays" aria-hidden="true">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div class="cal-grid" id="calGrid" role="grid"></div>
+      <div class="legend">
+        <span><i class="dot dot-page"></i> Planner notes</span>
+        <span><i class="dot dot-planet"></i> Diary planet</span>
+      </div>
+    </section>
+
+    <!-- ===== Urgent assignments ===== -->
+    <aside class="urgent-card" aria-labelledby="urgentTitle">
+      <div class="urgent-head">
+        <h2 id="urgentTitle">🔥 Urgent</h2>
+        <span class="count" id="urgentCount">0</span>
+      </div>
+
+      <form id="quickAdd" class="quick-add" autocomplete="off">
+        <input id="qaTitle" placeholder="New assignment…" required aria-label="Assignment title">
+        <div class="qa-row">
+          <input id="qaCourse" placeholder="Course" list="courseList" aria-label="Course">
+          <input id="qaDue" type="date" required aria-label="Due date">
+        </div>
+        <datalist id="courseList"></datalist>
+        <button class="btn primary full" type="submit">+ Add</button>
+      </form>
+
+      <div class="seg" role="tablist" aria-label="Range">
+        <button class="seg-btn active" data-range="7" role="tab">Next 7 days</button>
+        <button class="seg-btn" data-range="all" role="tab">All</button>
+      </div>
+      <ul class="urgent-list" id="urgentList"></ul>
+    </aside>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script src="js/diary.js"></script>
+  <script src="js/calendar.js"></script>
+</body>
+</html>
