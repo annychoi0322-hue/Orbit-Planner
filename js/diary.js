@@ -40,6 +40,7 @@ const DiaryUI = (() => {
             onclick: () => { selectedMood = i; paintMoods(); }
           }, m.emoji))
         ),
+        el('p', { class: 'emotion-readout', id: 'emotionReadout', 'aria-live': 'polite' }),
         el('textarea', { id: 'diaryText', rows: 8, placeholder: 'How was your day? What did you finish, what did you learn?' }),
         el('div', { class: 'modal-foot' },
           el('span', { class: 'muted small', id: 'diaryCount' }, '0 characters'),
@@ -52,11 +53,21 @@ const DiaryUI = (() => {
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) close(); });
     document.getElementById('diaryText').addEventListener('input', e => {
       document.getElementById('diaryCount').textContent = `${e.target.value.length} characters`;
+      updateEmotionReadout();
     });
   }
 
   function paintMoods() {
     modal.querySelectorAll('.mood').forEach(b => b.classList.toggle('active', Number(b.dataset.i) === selectedMood));
+    updateEmotionReadout();
+  }
+
+  function updateEmotionReadout() {
+    const text = document.getElementById('diaryText').value;
+    const selected = MOODS[selectedMood];
+    const inferred = MOODS[inferMood(text, selectedMood)];
+    document.getElementById('emotionReadout').textContent =
+      `Planet mood: ${inferred.emoji} ${inferred.name} · Your check-in: ${selected.emoji} ${selected.name}`;
   }
 
   function open() {

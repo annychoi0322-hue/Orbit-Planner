@@ -63,20 +63,43 @@ function buildUniverse() {
     hue: (yearHue + i * 40) % 360, a: 0.10 + rand() * 0.08
   }));
 
-  const diaries = Diaries.all();
-  planets = Object.entries(diaries)
+  const entries = Object.entries(Diaries.all()).sort(([a], [b]) => a.localeCompare(b));
+  const profiles = new Map();
+  const usedHues = new Set();
+  entries.forEach(([date, entry], index) => {
+    const designId = index + 1;
+    const seed = hashStr(`${date}|${entry.text}|${entry.mood}`);
+    const moodIndex = inferMood(entry.text, entry.mood);
+    const mood = MOODS[moodIndex] || MOODS[1];
+    let hue = (mood.hue * 0.62 + ((seed % 360000) / 1000) * 0.38 + 360) % 360;
+    let hueKey = Math.round(hue * 1000) % 360000;
+    while (usedHues.has(hueKey)) {
+      hue = (hue + 0.137) % 360;
+      hueKey = Math.round(hue * 1000) % 360000;
+    }
+    usedHues.add(hueKey);
+    profiles.set(date, {
+      designId, seed, hue,
+      accentHue: (hue + 70 + (seed % 170)) % 360,
+      surfaceStyle: (moodIndex + designId) % 6,
+      surfaceRotation: ((seed % 6283) / 1000) - Math.PI,
+      ring: entry.text.length > 250 || designId % 9 === 0
+    });
+  });
+
+  planets = entries
     .filter(([date]) => date.startsWith(String(year)))
-    .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, entry]) => {
+      const profile = profiles.get(date);
       const r = mulberry32(hashStr(date));
       const p = spiralPoint(dayOfYear(date), year);
-      const mood = MOODS[entry.mood] || MOODS[1];
+      const reportedMood = MOODS[entry.mood] || MOODS[1];
+      const mood = MOODS[inferMood(entry.text, entry.mood)] || MOODS[1];
       return {
-        date, entry, mood,
+        date, entry, mood, reportedMood,
         x: p.x + (r() - 0.5) * 24, y: p.y + (r() - 0.5) * 24, z: p.z + (r() - 0.5) * 24,
         radius: 6 + Math.min(entry.text.length / 60, 12),   // longer diary → bigger planet
-        hue: (mood.hue + (r() - 0.5) * 30 + 360) % 360,
-        ring: entry.text.length > 250,                      // long diaries get a ring
+        ...profile,
         ringTilt: (r() - 0.5) * 0.8
       };
     });
@@ -188,6 +211,105 @@ function drawSun() {
   return p;
 }
 
+function drawSurface(pl, R, sx, sy) {
+  if (R < 1) return;
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(pl.surfaceRotation);
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, Math.PI * 2);
+  ctx.clip();
+
+  const rand = mulberry32(pl.seed);
+  const accent = `hsla(${pl.accentHue}, 82%, 78%, 0.4)`;
+  const shadow = `hsla(${pl.accentHue}, 75%, 18%, 0.35)`;
+  ctx.lineWidth = Math.max(0.45, R * 0.055);
+
+  if (pl.surfaceStyle === 0) {
+    for (let i = 0; i < 3; i++) {
+      const x = (rand() - 0.5) * R * 1.15;
+      const y = (rand() - 0.5) * R * 1.15;
+      const rx = R * (0.18 + rand() * 0.19);
+      const ry = R * (0.12 + rand() * 0.12);
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.stroke();
+    }
+  } else if (pl.surfaceStyle === 1) {
+    ctx.strokeStyle = accent;
+    for (let i = -2; i <= 2; i++) {
+      const y = i * R * 0.34;
+      ctx.beginPath();
+      ctx.moveTo(-R, y);
+      ctx.quadraticCurveTo(0, y - R * 0.24, R, y + R * 0.12);
+      ctx.stroke();
+    }
+  } else if (pl.surfaceStyle === 2) {
+    const count = 2 + pl.designId % 4;
+    for (let i = 0; i < count; i++) {
+      const x = (rand() - 0.5) * R * 1.25;
+      const y = (rand() - 0.5) * R * 1.25;
+      const radius = R * (0.07 + rand() * 0.11);
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = shadow;
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+    }
+  } else if (pl.surfaceStyle === 3) {
+    ctx.strokeStyle = accent;
+    for (let i = 0; i < 4; i++) {
+      const angle = rand() * Math.PI * 2;
+      const x = Math.cos(angle) * R * 0.14;
+      const y = Math.sin(angle) * R * 0.14;
+      ctx.beginPath();
+      ctx.arc(x, y, R * (0.25 + i * 0.12), angle, angle + Math.PI * 1.15);
+      ctx.stroke();
+    }
+  } else if (pl.surfaceStyle === 4) {
+    for (let i = 0; i < 12; i++) {
+      const x = (rand() - 0.5) * R * 1.7;
+      const y = (rand() - 0.5) * R * 1.7;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(0.35, R * (0.018 + rand() * 0.035)), 0, Math.PI * 2);
+      ctx.fillStyle = i % 3 === 0 ? accent : 'rgba(255,255,255,0.48)';
+      ctx.fill();
+    }
+  } else {
+    ctx.strokeStyle = accent;
+    for (let i = 0; i < 3; i++) {
+      const y = (i - 1) * R * 0.48;
+      ctx.beginPath();
+      ctx.moveTo(-R, y + R * 0.12);
+      ctx.bezierCurveTo(-R * 0.28, y - R * 0.45, R * 0.12, y + R * 0.45, R, y - R * 0.1);
+      ctx.stroke();
+    }
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.ellipse(R * 0.3, -R * 0.25, R * 0.2, R * 0.12, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.rotate(-pl.surfaceRotation);
+  const fontSize = Math.max(2.4, Math.min(9, R * 0.36));
+  const dateLabel = `${pl.date.slice(5, 7)}/${pl.date.slice(8, 10)}`;
+  ctx.font = `700 ${fontSize}px ui-monospace, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(0.6, fontSize * 0.28);
+  ctx.strokeStyle = 'rgba(5,8,22,0.88)';
+  ctx.fillStyle = 'rgba(255,255,255,0.96)';
+  ctx.strokeText(dateLabel, 0, 0, R * 1.65);
+  ctx.fillText(dateLabel, 0, 0, R * 1.65);
+  ctx.restore();
+  ctx.restore();
+}
+
 function drawPlanet(pl, sun) {
   const { sx, sy, f } = pl.proj;
   const R = Math.max(1.5, pl.radius * f);
@@ -203,7 +325,7 @@ function drawPlanet(pl, sun) {
   const drawRingHalf = (start, end) => {
     ctx.save();
     ctx.translate(sx, sy); ctx.rotate(pl.ringTilt);
-    ctx.strokeStyle = `hsla(${pl.hue}, 60%, 80%, 0.7)`;
+    ctx.strokeStyle = `hsla(${pl.accentHue}, 60%, 80%, 0.7)`;
     ctx.lineWidth = Math.max(1, R * 0.18);
     ctx.beginPath(); ctx.ellipse(0, 0, ringRx, ringRy, 0, start, end); ctx.stroke();
     ctx.restore();
@@ -222,11 +344,12 @@ function drawPlanet(pl, sun) {
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2); ctx.fill();
   ctx.shadowBlur = 0;
+  drawSurface(pl, R, sx, sy);
 
   if (pl.ring) drawRingHalf(0, Math.PI);             // front half of the ring
 
   if (pl === selected) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.strokeStyle = `hsla(${pl.accentHue}, 90%, 88%, 0.9)`;
     ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(sx, sy, R + 6, 0, Math.PI * 2); ctx.stroke();
   }
@@ -384,10 +507,11 @@ function selectPlanet(pl, fly) {
   selected = pl;
   if (fly) camAnim = { t: 0, from: { ...cam }, to: { ...cam, tx: pl.x, ty: pl.y, tz: pl.z, dist: 260 } };
   document.getElementById('panelDate').textContent = prettyDate(pl.date);
-  document.getElementById('panelMood').textContent = `${pl.mood.emoji} ${pl.mood.name} · ${pl.entry.text.length} characters`;
+  document.getElementById('panelMood').textContent =
+    `Planet mood: ${pl.mood.emoji} ${pl.mood.name} · You checked: ${pl.reportedMood.emoji} ${pl.reportedMood.name} · ${pl.entry.text.length} characters`;
   document.getElementById('panelText').textContent = pl.entry.text;
   document.getElementById('panelPlanet').style.background =
-    `radial-gradient(circle at 35% 30%, hsl(${pl.hue},80%,82%), hsl(${pl.hue},65%,55%) 50%, hsl(${pl.hue},60%,18%))`;
+    `radial-gradient(circle at 35% 30%, hsl(${pl.accentHue},85%,90%), hsl(${pl.hue},70%,58%) 48%, hsl(${pl.hue},65%,18%))`;
   document.getElementById('panelOpenDay').onclick = e => {
     e.preventDefault();
     const url = `day.html?date=${pl.date}`;

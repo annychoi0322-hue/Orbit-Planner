@@ -18,9 +18,9 @@ Built for *Introduction to AI Programming* (2026 Fall), Assignment 3.
 |---|---|
 | 📅 Calendar first | The month calendar is the first screen. Each day shows course-colored assignment chips, a dot for planner notes and a dot for a diary planet. |
 | 🔥 Urgent list | Next to the calendar: unfinished assignments sorted by due date with D-day badges (overdue / D-1 in red, D-3 in orange). Quick-add form and "Next 7 days / All" toggle. |
-| 📝 Day planner (new window) | Double-click (or double-tap) a day to open its planner in a new window. Notion-like blocks: text, to-do, bullet, heading 1/2, quote. Type `/` for the block menu, or use shortcuts `[] `, `- `, `# `, `## `, `> `. Autosaves. |
+| 📝 Day planner | Double-click (or double-tap) a day to open its planner over the calendar in the same window. Notion-like blocks: text, to-do, bullet, heading 1/2, quote. Type `/` for the block menu, or use shortcuts `[] `, `- `, `# `, `## `, `> `. Autosaves. |
 | 🌙 Night diary | From **22:00 on day n to 05:00 on day n+1** you can write the diary for day n (00:00–04:59 counts as the previous day). Pick a mood and write. |
-| 🌌 Diary universe | Every diary becomes a planet on the year's spiral orbit around a "year sun". Longer diary → bigger planet; very long diary → ring; mood → color. Each year has its own universe. Drag to rotate, right-drag / shift-drag to move, scroll or pinch to zoom, WASD / arrow keys to fly, click a planet to read it. |
+| 🌌 Diary universe | Every diary becomes a uniquely colored and textured planet on the year's spiral orbit around a "year sun". A local mood check-in and journal-word cues shape its emotion; its date is stamped on the surface. Longer diary → bigger planet; very long diary → ring. Each year has its own universe. Drag to rotate, right-drag / shift-drag to move, scroll or pinch to zoom, WASD / arrow keys to fly, click a planet to read it. |
 | ⚙️ Demo mode & sample data | On the About page: open the diary at any time (for testing during the day) and load sample data. |
 
 All data is stored in the browser with `localStorage` — no backend or database.
@@ -30,7 +30,7 @@ All data is stored in the browser with `localStorage` — no backend or database
 ```
 orbit-planner/
 ├── index.html        # Calendar (home) + urgent list
-├── day.html          # Day planner page (opened in a new window)
+├── day.html          # Day planner page (embedded in the calendar)
 ├── universe.html     # 3D diary universe
 ├── about.html        # About, demo mode, sample data
 ├── css/
@@ -59,7 +59,7 @@ python3 -m http.server 8000
 ```
 
 Opening `index.html` directly from the file system also works, but a local server is recommended
-so the day-planner pop-up windows share the same storage as the main window.
+so the embedded day planner shares the same storage as the main page.
 
 **Tip:** to try everything during the day, go to **About → Load sample data** and turn on **Demo mode**.
 

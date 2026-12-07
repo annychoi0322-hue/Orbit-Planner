@@ -1,10 +1,13 @@
 /* =========================================================
    day.js — Notion-like planner page for one date.
-   Opened in a new window by double-clicking a calendar day.
+   Used in the planner modal or opened as a standalone page.
    ========================================================= */
 
 const params = new URLSearchParams(location.search);
+const EMBEDDED = params.get('embed') === '1';
 const DATE = /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : ymd(new Date());
+
+if (EMBEDDED) document.body.classList.add('embedded');
 
 let page = Pages.get(DATE);           // { icon, blocks: [...] }
 const editor = document.getElementById('editor');
@@ -21,15 +24,38 @@ const BLOCK_TYPES = [
 const ICONS = ['📝', '📚', '💻', '🧪', '🎯', '☕', '🔥', '🌙', '✏️', '🗂️'];
 
 /* ---------- saving (debounced so we don't write on every keystroke) ---------- */
-let saveTimer;
+let saveTimer, dirty = false;
 function persist() {
+  dirty = true;
   document.getElementById('savedState').textContent = 'Saving…';
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     Pages.set(DATE, page);
+    dirty = false;
     document.getElementById('savedState').textContent = 'Saved';
   }, 300);
 }
+
+function saveNow() {
+  clearTimeout(saveTimer);
+  if (!dirty) return;
+  Pages.set(DATE, page);
+  dirty = false;
+  document.getElementById('savedState').textContent = 'Saved';
+}
+
+window.addEventListener('pagehide', saveNow);
+window.addEventListener('message', e => {
+  if (EMBEDDED && e.origin === location.origin && e.source === window.parent &&
+      e.data && e.data.type === 'orbit:save-planner') {
+    saveNow();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (EMBEDDED && e.key === 'Escape') {
+    window.parent.postMessage({ type: 'orbit:close-planner' }, location.origin);
+  }
+});
 
 /* ---------- caret helpers ---------- */
 function caretOffset(node) {
@@ -285,6 +311,7 @@ function renderHeader() {
   if (Diaries.get(DATE)) {
     link.hidden = false;
     link.href = `universe.html?year=${DATE.slice(0, 4)}&focus=${DATE}`;
+    if (EMBEDDED) link.target = '_top';
   }
 }
 
@@ -293,8 +320,11 @@ document.getElementById('pageIcon').addEventListener('click', () => {
   document.getElementById('pageIcon').textContent = page.icon;
   persist();
 });
-document.getElementById('prevDay').onclick = () => { location.search = `?date=${addDays(DATE, -1)}`; };
-document.getElementById('nextDay').onclick = () => { location.search = `?date=${addDays(DATE, 1)}`; };
+function navigateToDay(date) {
+  location.search = `?date=${date}${EMBEDDED ? '&embed=1' : ''}`;
+}
+document.getElementById('prevDay').onclick = () => navigateToDay(addDays(DATE, -1));
+document.getElementById('nextDay').onclick = () => navigateToDay(addDays(DATE, 1));
 
 // keep pasted content as plain text (some browsers ignore plaintext-only)
 editor.addEventListener('paste', e => {
@@ -305,4 +335,4 @@ editor.addEventListener('paste', e => {
 
 renderHeader();
 renderDue();
-renderEditor(page.blocks[0].id, 'end');
+renderEditor(EMBEDDED ? null : page.blocks[0].id, EMBEDDED ? 0 : 'end');

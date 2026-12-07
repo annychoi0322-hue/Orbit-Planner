@@ -8,11 +8,25 @@ const state = {
   range: '7'                        // '7' or 'all'
 };
 
-/* ---------- open a day's planner in a new window ---------- */
+/* ---------- open a day's planner in the current page ---------- */
+const plannerModal = document.getElementById('plannerModal');
+const plannerFrame = document.getElementById('plannerFrame');
+const closePlannerButton = document.getElementById('closePlanner');
+let plannerOpener = null;
+
 function openDay(date) {
-  const url = `day.html?date=${date}`;
-  const win = window.open(url, `orbit-day-${date}`, 'width=780,height=880');
-  if (!win) location.href = url; // popup blocked → open in the same tab instead
+  plannerOpener = document.activeElement;
+  plannerFrame.src = `day.html?date=${encodeURIComponent(date)}&embed=1`;
+  plannerModal.showModal();
+  document.body.classList.add('planner-open');
+  closePlannerButton.focus();
+}
+
+function closePlanner() {
+  plannerFrame.contentWindow.postMessage({ type: 'orbit:save-planner' }, location.origin);
+  plannerModal.close();
+  document.body.classList.remove('planner-open');
+  if (plannerOpener && plannerOpener.isConnected) plannerOpener.focus();
 }
 
 /* ---------- calendar ---------- */
@@ -151,6 +165,21 @@ document.getElementById('todayBtn').onclick = () => {
   state.viewMonth = new Date().getMonth();
   renderCalendar();
 };
+
+closePlannerButton.addEventListener('click', closePlanner);
+plannerModal.addEventListener('click', e => {
+  if (e.target === plannerModal) closePlanner();
+});
+plannerModal.addEventListener('cancel', e => {
+  e.preventDefault();
+  closePlanner();
+});
+window.addEventListener('message', e => {
+  if (e.origin === location.origin && e.source === plannerFrame.contentWindow &&
+      e.data && e.data.type === 'orbit:close-planner') {
+    closePlanner();
+  }
+});
 
 document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));

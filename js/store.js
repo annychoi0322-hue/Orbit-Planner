@@ -158,6 +158,65 @@ const MOODS = [
   { emoji: '😫', name: 'Exhausted', hue: 330 }
 ];
 
+const MOOD_CUES = [
+  ['행복', '신나', '최고', '즐겁', '기쁘', '설레', '뿌듯', '사랑', 'happy', 'amazing', 'excited', 'joyful', 'proud', 'thrilled', 'wonderful', 'delighted'],
+  ['좋', '편안', '감사', '만족', '안심', '평온', 'calm', 'grateful', 'content', 'good', 'nice', 'relaxed', 'relieved', 'satisfied'],
+  ['보통', '평범', '무난', '그저', '애매', '모르겠', '그냥', 'okay', 'normal', 'ordinary', 'neutral', 'average', 'fine', 'meh'],
+  ['슬프', '우울', '불안', '걱정', '속상', '답답', '외롭', '힘들', '울었', '화났', '짜증', '실망', '후회', '무섭', 'sad', 'depressed', 'anxious', 'worried', 'upset', 'lonely', 'frustrated', 'angry', 'disappointed', 'scared', 'stressed', 'hurt', 'overwhelmed'],
+  ['피곤', '지쳤', '지쳐', '지친', '졸려', '녹초', '번아웃', '탈진', 'tired', 'exhausted', 'drained', 'sleepy', 'burnout', 'worn out']
+];
+
+function isNegatedMoodCue(text, index, term) {
+  const before = text.slice(Math.max(0, index - 12), index);
+  const after = text.slice(index + term.length, index + term.length + 12);
+  return /(?:\bnot|\bnever|\bno|\bisn't|\bwasn't|\bdon't|\bdidn't)\s*$/i.test(before) ||
+    /(?:안|못|별로|전혀)\s*$/.test(before) ||
+    /^(?:지\s*않|하지\s*않|않(?:아|았|고|은|는)?)/.test(after);
+}
+
+function inferMood(text, selectedMood = 1) {
+  const selected = Number.isInteger(selectedMood) && selectedMood >= 0 && selectedMood < MOODS.length
+    ? selectedMood
+    : 1;
+  const normalized = String(text || '').toLowerCase();
+  const scores = MOODS.map(() => 0);
+  scores[selected] = 2;
+
+  MOOD_CUES.forEach((cues, moodIndex) => {
+    for (const term of cues) {
+      const english = /^[a-z][a-z ']*$/i.test(term);
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+      const pattern = english ? new RegExp(`(^|[^a-z])${escaped}(?=$|[^a-z])`, 'gi') : null;
+      let index = 0, hits = 0;
+      while (hits < 3) {
+        let match;
+        if (pattern) {
+          pattern.lastIndex = index;
+          match = pattern.exec(normalized);
+          if (!match) break;
+          index = match.index + match[1].length;
+        } else {
+          index = normalized.indexOf(term, index);
+          if (index < 0) break;
+        }
+        if (isNegatedMoodCue(normalized, index, term)) {
+          if (moodIndex <= 2) scores[3] += 3;
+        } else {
+          hits++;
+        }
+        index += term.length;
+      }
+      scores[moodIndex] += hits * 3;
+    }
+  });
+
+  let best = selected;
+  for (let i = 0; i < scores.length; i++) {
+    if (scores[i] > scores[best]) best = i;
+  }
+  return best;
+}
+
 /* ---------- small DOM helper ---------- */
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
